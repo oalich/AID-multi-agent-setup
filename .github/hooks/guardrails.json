@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "node .ai/hooks/pre-tool-guard.mjs copilot",
+        "powershell": "node .ai/hooks/pre-tool-guard.mjs copilot",
+        "timeoutSec": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "type": "command",
+        "bash": "node .ai/hooks/post-edit-check.mjs copilot",
+        "powershell": "node .ai/hooks/post-edit-check.mjs copilot",
+        "timeoutSec": 15
+      }
+    ]
+  }
+}

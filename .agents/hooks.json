@@ -1,0 +1,39 @@
+{
+  "repo-guardrails": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../.ai/hooks/pre-tool-guard.mjs antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "post-edit-check": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../.ai/hooks/post-edit-check.mjs antigravity",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "review-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../.ai/hooks/adapter-stop.mjs stop antigravity",
+        "timeout": 15
+      }
+    ]
+  }
+}

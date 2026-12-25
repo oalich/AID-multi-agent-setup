@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "hooks": {
+    "subagentStop": [
+      {
+        "type": "command",
+        "command": "node .ai/hooks/adapter-stop.mjs subagent-stop copilot"
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "command": "node .ai/hooks/adapter-stop.mjs stop copilot"
+      }
+    ]
+  }
+}
