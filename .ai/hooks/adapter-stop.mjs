@@ -32,7 +32,8 @@ if (process.env.GATE_PROBE === "1") {
 
 let payload = {};
 try {
-  payload = rawInput ? JSON.parse(rawInput) : {};
+  const parsed = rawInput ? JSON.parse(rawInput) : {};
+  payload = parsed && typeof parsed === "object" ? parsed : {};
 } catch {
   payload = {};
 }
@@ -57,9 +58,15 @@ if (mode === "subagent-stop") {
 }
 
 // Fall B: Stop / AgentStop -> Gate prüfen
-// In Antigravity pausiert ein Turn auch, während ein Subagent noch im Hintergrund läuft (fullyIdle: false).
-// In diesem Fall nicht blockieren, damit der Subagent abschließen kann.
-if (tool === "antigravity" && payload.fullyIdle === false) {
+// In Antigravity pausiert ein Turn auch, während ein Subagent noch im Hintergrund läuft (fullyIdle: false),
+// oder endet durch Nutzerabbruch / Fehler / Limits (terminationReason !== "NO_TOOL_CALL").
+// Nur bei regulärem Turn-Abschluss ("NO_TOOL_CALL" bzw. fehlendem Feld in lokalen Tests) blockieren.
+if (
+  tool === "antigravity" &&
+  (payload.fullyIdle === false ||
+    (payload.terminationReason &&
+      payload.terminationReason !== "NO_TOOL_CALL"))
+) {
   process.stdout.write(JSON.stringify({ decision: "allow" }));
   process.exit(0);
 }
