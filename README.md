@@ -94,6 +94,7 @@ repo-root/
 │   │   └── decisions/                  # ADRs & gelöste komplexe Bugs (nur bei Bedarf lesen)
 │   │       └── .gitkeep
 │   ├── hooks/                          # Plattformunabhängige Hook- & Gate-Logik (Node.js ESM)
+│   │   ├── doctor.mjs                  # Preflight-Check (Node, Git, .gitignore, Hooks, JSONs, .env-Hygiene)
 │   │   ├── pre-tool-guard.mjs          # Blockiert .env-Zugriffe, gefährliche Befehle & ungeprüfte git commits
 │   │   ├── post-edit-check.mjs         # Schnelle Syntax-, Konfliktmarker- und optionale lokale Lint-Checks
 │   │   ├── gate-core.mjs               # Diff-Hash-basiertes Verifikations- & Review-Gate (verify/review/check)
@@ -136,6 +137,12 @@ repo-root/
 4. **Projektwissen anlegen:** Notiere in `.ai/memory/MEMORY.md` 3–5 harte Architektur-Fakten und typische Stolperfallen deines Repositories.
 
 ### 5-Minuten-Smoke-Test (lokal im Terminal)
+
+#### 0. Preflight-Check (`doctor.mjs`)
+```powershell
+node -v && git --version && node .ai/hooks/doctor.mjs
+```
+Alle Checks müssen mit `[PASS]` und Exit-Code `0` abschließen.
 
 #### A. Pre-Tool-Guard testen (PowerShell)
 ```powershell

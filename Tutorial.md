@@ -85,16 +85,18 @@ git add AGENTS.md .gitignore .ai .agents .opencode .github
 git commit -m "chore: initial agent setup"
 ```
 
-Prüfe kurz, dass die Basis-Hooks lokal laufen:
+Prüfe kurz, dass alle Voraussetzungen und Basis-Hooks lokal laufen:
 
 ```powershell
+node -v && git --version && node .ai/hooks/doctor.mjs
 '{"toolCall":{"name":"read_file","args":{"Path":".env.local"}}}' | node .ai/hooks/pre-tool-guard.mjs antigravity
 node .ai/hooks/gate-core.mjs check
 ```
 
 Erwartete Ausgabe:
-1. `{"decision":"deny","reason":"Zugriff auf .env-Datei durch pre-tool-guard blockiert ..."}`
-2. `Keine Code-Änderungen vorhanden.` (Exit-Code `0`).
+1. Alle Zeilen von `doctor.mjs` melden `[PASS]` (Node.js `>= 18`, Git-Repo, `.gitignore`, Hooks, JSON-Configs, keine ungeschützten `.env`-Dateien).
+2. `{"decision":"deny","reason":"Zugriff auf .env-Datei durch pre-tool-guard blockiert ..."}`
+3. `Keine Code-Änderungen vorhanden.` (Exit-Code `0`).
 
 ---
 
@@ -279,6 +281,7 @@ node .ai/hooks/gate-core.mjs check
 
 Wenn du alle Punkte abhaken kannst, ist dein Multi-Tool-Agent-Setup vollständig verprobt und bereit für produktive Repositories:
 
+- [ ] **Preflight-Check:** `node .ai/hooks/doctor.mjs` meldet für alle Checks `[PASS]` (Exit-Code `0`).
 - [ ] **Routing:** Orchestrator liest `.ai/memory/MEMORY.md` und nutzt bei Features automatisch den 4-Phasen-Loop.
 - [ ] **Rollen-Disziplin:** `researcher` und `reviewer` ändern niemals Dateien; `planner` schreibt keinen Produktivcode; `developer` bleibt im Write-Scope.
 - [ ] **Pre-Tool-Guard & Secret-Leak-Schutz:** `.env.local` und `git push --force` werden zuverlässig blockiert; `.env.example` bleibt erlaubt; ungeschützte `.env`-Dateien im `git status` blockieren `gate-core.mjs check` und `git commit` explizit.
