@@ -51,9 +51,9 @@ export function evaluateToolCall({ toolName = "", command = "", filePath = "" })
     }
   }
 
-  // 3. Hard-Gate an der Git-Grenze: kein Commit ohne grüne Tests + Review-Approve
+  // 3. Hard-Gate an der Git-Grenze: kein Commit ohne grüne Tests + Review-Approve (und niemals mit .env im Git-Status)
   if (/\bgit\s+commit\b/i.test(cmd)) {
-    const gate = evaluateStopGate();
+    const gate = evaluateStopGate({ strictSecrets: true });
     if (!gate.allow) {
       return {
         allow: false,

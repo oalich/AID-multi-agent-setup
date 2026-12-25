@@ -1,7 +1,13 @@
 // .ai/hooks/gate-core.mjs
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,6 +15,17 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 const STATE_DIR = path.join(REPO_ROOT, ".ai", ".state");
 const STATE_FILE = path.join(STATE_DIR, "gate-state.json");
 const MAX_STOP_BLOCKS = 3; // Schutz gegen Endlosschleifen & Token-Burn
+
+// Erkennt sensible .env-Dateien (z. B. .env, .env.local, sub/.env.prod),
+// erlaubt aber .env.example, .env.sample und .env.template.
+const SENSITIVE_ENV_PATH_RX =
+  /(^|\/)\.env(\.(?!example\b|sample\b|template\b)[\w.-]+)?$/i;
+
+function extractStatusPaths(line) {
+  const raw = line.slice(3).trim();
+  const target = raw.includes(" -> ") ? raw.split(" -> ").pop() : raw;
+  return [target.replace(/^"|"$/g, "").replace(/\\/g, "/")];
+}
 
 function runGit(args) {
   return execFileSync("git", args, {
@@ -25,7 +42,24 @@ export function computeDiffState() {
     .filter((line) => !line.slice(3).replace(/\\/g, "/").startsWith(".ai/.state/"));
 
   if (statusLines.length === 0) {
-    return { hasChanges: false, diffHash: null, changedCount: 0 };
+    return {
+      hasChanges: false,
+      diffHash: null,
+      changedCount: 0,
+      sensitiveEnvFiles: [],
+    };
+  }
+
+  const sensitiveEnvSet = new Set();
+  for (const line of statusLines) {
+    const statusCode = line.slice(0, 2);
+    // Löschungen einer .env-Datei (z. B. Aufräumen) nicht blockieren
+    if (statusCode === "D " || statusCode === " D") continue;
+    for (const relPath of extractStatusPaths(line)) {
+      if (SENSITIVE_ENV_PATH_RX.test(relPath)) {
+        sensitiveEnvSet.add(relPath);
+      }
+    }
   }
 
   const hash = createHash("sha256");
@@ -46,9 +80,13 @@ export function computeDiffState() {
     .sort();
 
   for (const relPath of untracked) {
+    const normalizedRel = relPath.replace(/\\/g, "/");
+    if (SENSITIVE_ENV_PATH_RX.test(normalizedRel)) {
+      sensitiveEnvSet.add(normalizedRel);
+    }
     hash.update(`\n---UNTRACKED:${relPath}---\n`);
     const absPath = path.join(REPO_ROOT, relPath);
-    if (existsSync(absPath)) {
+    if (existsSync(absPath) && statSync(absPath).isFile()) {
       hash.update(readFileSync(absPath));
     }
   }
@@ -57,6 +95,7 @@ export function computeDiffState() {
     hasChanges: true,
     diffHash: hash.digest("hex").slice(0, 16),
     changedCount: statusLines.length,
+    sensitiveEnvFiles: [...sensitiveEnvSet].sort(),
   };
 }
 
@@ -123,7 +162,7 @@ export function parseVerdictFromText(text = "") {
   return match ? match[1] : null;
 }
 
-export function evaluateStopGate() {
+export function evaluateStopGate({ strictSecrets = false } = {}) {
   let diff;
   try {
     diff = computeDiffState();
@@ -139,6 +178,19 @@ export function evaluateStopGate() {
     return { allow: true, reason: "Keine Code-Änderungen vorhanden." };
   }
 
+  const envLeakMessage =
+    diff.sensitiveEnvFiles?.length > 0
+      ? `Sensible .env-Datei im Git-Status gefunden (nicht in .gitignore oder gestagt): ${diff.sensitiveEnvFiles.join(", ")}. Bitte in .gitignore aufnehmen und ggf. per "git rm --cached" aus dem Index entfernen.`
+      : null;
+
+  // Bei git commit (strictSecrets) niemals durch MAX_STOP_BLOCKS aushebelbar
+  if (strictSecrets && envLeakMessage) {
+    return {
+      allow: false,
+      reason: envLeakMessage,
+    };
+  }
+
   const state = loadState();
 
   // Sicherheitsabbruch gegen Endlosschleifen
@@ -152,6 +204,9 @@ export function evaluateStopGate() {
   }
 
   const missing = [];
+  if (envLeakMessage) {
+    missing.push(envLeakMessage);
+  }
   if (state.verify?.diffHash !== diff.diffHash || state.verify?.status !== "PASS") {
     missing.push(
       `Grüner Verifikationslauf fehlt für aktuellen Diff (${diff.diffHash}). Führe Tests über "node .ai/hooks/gate-core.mjs verify -- <test-befehl>" aus.`
