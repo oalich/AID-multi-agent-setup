@@ -57,6 +57,13 @@ if (mode === "subagent-stop") {
 }
 
 // Fall B: Stop / AgentStop -> Gate prüfen
+// In Antigravity pausiert ein Turn auch, während ein Subagent noch im Hintergrund läuft (fullyIdle: false).
+// In diesem Fall nicht blockieren, damit der Subagent abschließen kann.
+if (tool === "antigravity" && payload.fullyIdle === false) {
+  process.stdout.write(JSON.stringify({ decision: "allow" }));
+  process.exit(0);
+}
+
 const result = evaluateStopGate();
 
 if (result.allow) {

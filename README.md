@@ -77,6 +77,7 @@ repo-root/
 ├── AGENTS.md                           # Gemeinsamer Einstiegspunkt & Orchestrator-Regeln für alle 3 Tools
 ├── .gitignore                          # Ignoriert u. a. den lokalen Hook-Laufzeitstatus (.ai/.state/)
 ├── README.md                           # Hauptdokumentation (Überblick, Setup, Nutzung)
+├── Tutorial.md                         # Praxis-Tutorial & Setup-Verprobung (Spring-Boot-Simulation)
 ├── SETUP_README.md                     # Kompakte Rollout- und Smoke-Test-Checkliste
 ├── pre-tool-guard.test.ps1             # Kleines PowerShell-Testskript für pre-tool-guard.mjs
 │
