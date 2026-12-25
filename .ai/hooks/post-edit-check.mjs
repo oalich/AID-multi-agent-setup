@@ -30,14 +30,14 @@ function truncateLines(text, maxLines = MAX_FEEDBACK_LINES) {
     .map((l) => l.trimEnd())
     .filter((l) => l.length > 0);
   if (lines.length <= maxLines) return lines.join("\n");
-  return `${lines.slice(0, maxLines).join("\n")}\n... (+${lines.length - maxLines} weitere Zeilen)`;
+  return `${lines.slice(0, maxLines).join("\n")}\n... (+${lines.length - maxLines} more lines)`;
 }
 
 function checkConflictMarkers(content) {
   const lines = content.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
     if (/^(<<<<<<<\s|=======$|>>>>>>>\s)/.test(lines[i])) {
-      return `Git-Konfliktmarker in Zeile ${i + 1} gefunden.`;
+      return `Git conflict marker found on line ${i + 1}.`;
     }
   }
   return null;
@@ -49,7 +49,7 @@ function checkJsonSyntax(relPath, content) {
     JSON.parse(content);
     return null;
   } catch (err) {
-    return `Ungültiges JSON: ${err.message}`;
+    return `Invalid JSON: ${err.message}`;
   }
 }
 
@@ -57,7 +57,7 @@ function checkYamlTabs(content) {
   const lines = content.split(/\r?\n/);
   for (let i = 0; i < lines.length; i += 1) {
     if (/^\t+/.test(lines[i])) {
-      return `YAML-Einrückung mit Tabulator in Zeile ${i + 1} (ungültig).`;
+      return `YAML indentation with tab character on line ${i + 1} (invalid).`;
     }
   }
   return null;
@@ -69,14 +69,14 @@ function checkNodeModuleSyntax(absPath) {
     timeout: LINTER_TIMEOUT_MS,
   });
   if (res.status !== 0) {
-    const out = truncateLines(res.stderr || res.stdout || "Syntaxfehler");
-    return `Node-Syntaxfehler:\n${out}`;
+    const out = truncateLines(res.stderr || res.stdout || "Syntax error");
+    return `Node syntax error:\n${out}`;
   }
   return null;
 }
 
 function runOptionalFrontendLinter(absPath) {
-  // Bevorzuge Biome (sehr schnell), sonst lokales ESLint – niemals npx!
+  // Prefer Biome (very fast), otherwise local ESLint — never npx!
   const biomeBin = resolveLocalBin("biome");
   if (biomeBin) {
     const res = spawnSync(biomeBin, ["lint", "--no-errors-on-unmatched", absPath], {
@@ -85,7 +85,7 @@ function runOptionalFrontendLinter(absPath) {
       shell: process.platform === "win32",
     });
     if (res.status !== 0 && !res.error) {
-      return `Biome-Befund:\n${truncateLines(res.stdout || res.stderr)}`;
+      return `Biome finding:\n${truncateLines(res.stdout || res.stderr)}`;
     }
     return null;
   }
@@ -98,7 +98,7 @@ function runOptionalFrontendLinter(absPath) {
       shell: process.platform === "win32",
     });
     if (res.status !== 0 && !res.error) {
-      return `ESLint-Befund:\n${truncateLines(res.stdout || res.stderr)}`;
+      return `ESLint finding:\n${truncateLines(res.stdout || res.stderr)}`;
     }
   }
 
@@ -106,7 +106,7 @@ function runOptionalFrontendLinter(absPath) {
 }
 
 export function runPostEditCheck({ toolName = "", filePath = "" }) {
-  // Read-only-Tools überspringen, falls toolName im Payload vorhanden ist
+  // Skip read-only tools when toolName is present in payload
   if (toolName && !EDIT_TOOL_RX.test(String(toolName))) {
     return { ok: true, skipped: true, findings: [] };
   }
@@ -135,7 +135,7 @@ export function runPostEditCheck({ toolName = "", filePath = "" }) {
   const ext = path.extname(absPath).toLowerCase();
   const findings = [];
 
-  // 1. Text-Basischecks (schnell, 0 externe Abhängigkeiten)
+  // 1. Baseline text checks (fast, 0 external dependencies)
   let content = "";
   try {
     content = readFileSync(absPath, "utf8");
@@ -146,7 +146,7 @@ export function runPostEditCheck({ toolName = "", filePath = "" }) {
   const conflict = checkConflictMarkers(content);
   if (conflict) findings.push(conflict);
 
-  // 2. Dateityp-spezifische Schnellchecks
+  // 2. File-type-specific quick checks
   if (ext === ".json") {
     const err = checkJsonSyntax(relPath, content);
     if (err) findings.push(err);
@@ -158,13 +158,13 @@ export function runPostEditCheck({ toolName = "", filePath = "" }) {
     if (err) findings.push(err);
   }
 
-  // 3. Optionaler lokaler Frontend-Linter (nur falls lokal installiert)
+  // 3. Optional local frontend linter (only if installed locally)
   if ([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"].includes(ext)) {
     const lintFinding = runOptionalFrontendLinter(absPath);
     if (lintFinding) findings.push(lintFinding);
   }
 
-  // Hinweis: .java / .kt / .scss werden hier bewusst nicht kompiliert (zu langsam pro Edit -> gate-core.mjs verify)
+  // Note: .java / .kt / .scss are intentionally not compiled here (too slow per edit -> gate-core.mjs verify)
 
   return {
     ok: findings.length === 0,
@@ -212,7 +212,7 @@ function extractEditFields(payload = {}) {
   return { toolName: String(toolName), filePath };
 }
 
-// --- CLI-Einstiegspunkt für Antigravity & GitHub Copilot ---
+// --- CLI entry point for Antigravity & GitHub Copilot ---
 const isMain =
   process.argv[1] &&
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
@@ -258,10 +258,10 @@ if (isMain) {
   const message = `post-edit-check (${result.file}):\n- ${result.findings.join("\n- ")}`;
 
   if (tool === "antigravity") {
-    // Antigravity PostToolUse-Vertrag: nur {} oder { overwriteResult }
+    // Antigravity PostToolUse contract: only {} or { overwriteResult }
     process.stdout.write(
       JSON.stringify({
-        overwriteResult: `Datei geändert, aber Prüfhinweise gefunden:\n${message}`,
+        overwriteResult: `File edited, but post-edit checks found issues:\n${message}`,
       })
     );
     process.exit(0);

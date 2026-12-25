@@ -1,40 +1,40 @@
-# Playbook: Feature- und Fix-Loop
+# Playbook: Feature & Fix Loop
 
-Zustandsautomat für die strukturierte Umsetzung von Features, Refactorings und nicht-trivialen Bugfixes.
+State machine for structured delivery of features, refactorings, and non-trivial bug fixes.
 
 ```text
-[Phase 1: Analyse & Plan] -> [Phase 2: Implementierung] -> [Phase 3: Review] -> [Phase 4: Abschluss]
+[Phase 1: Analysis & Plan] -> [Phase 2: Implementation] -> [Phase 3: Review] -> [Phase 4: Completion]
           ^                            ^                         |
           |                            +---- (REVISE_CODE) ------+
           +----------------- (REPLAN_ARCHITECTURE) --------------+
 ```
 
-> **Harte Grenzen (siehe `AGENTS.md`):** Maximal **3** Review-Iterationen (`REVISE_CODE`) und maximal **1** Architektur-Eskalation (`REPLAN_ARCHITECTURE`). Bei Erreichen eines Limits Loop stoppen und dem Nutzer eine strukturierte Zusammenfassung der offenen Konflikte liefern.
+> **Hard Limits (see `AGENTS.md`):** Maximum of **3** review iterations (`REVISE_CODE`) and maximum of **1** architecture escalation (`REPLAN_ARCHITECTURE`). When a limit is reached, stop the loop and deliver a structured summary of open conflicts to the user.
 
-## Phase 1: Analyse & Planung (Parallelität nutzen)
+## Phase 1: Analysis & Planning (Use Parallelism)
 
-1. Starte bei unklarer Codebasis den `researcher`-Subagenten (Read-Only) zum Auffinden betroffener Module, Tests und Konventionen sowie zur Auswertung von `.ai/memory/MEMORY.md`.
-   - Sind mehrere unabhängige Bereiche betroffen (z. B. Backend + Frontend), starte mehrere `researcher`-Subagenten **parallel**.
-2. Übergib die Ergebnisse an den `planner`-Subagenten.
-   - **Output-Vertrag:** Ein konkreter Umsetzungsplan mit **disjunkten Dateigrenzen** (falls Teilaufgaben parallel implementiert werden sollen), Teststrategie und Akzeptanzkriterien.
-   - **Nutzer-Gate:** Bei größeren Änderungen, Architektur-Trade-offs oder offenen Fragen den Plan vor Phase 2 vom Nutzer freigeben lassen.
+1. When the codebase is unclear, launch the `researcher` subagent (Read-Only) to locate affected modules, tests, and conventions and review `.ai/memory/MEMORY.md`.
+   - If multiple independent areas are affected (e.g., backend + frontend), launch multiple `researcher` subagents **in parallel**.
+2. Hand the findings over to the `planner` subagent.
+   - **Output Contract:** A concrete execution plan with **disjoint file boundaries** (if subtasks are to be implemented in parallel), test strategy, and acceptance criteria.
+   - **User Gate:** For larger changes, architectural trade-offs, or open questions, get user approval for the plan before Phase 2.
 
-## Phase 2: Implementierung
+## Phase 2: Implementation
 
-3. Delegiere die Umsetzung an den `developer`-Subagenten.
-   - **Parallele Implementierung** ist nur erlaubt, wenn der Plan klar getrennte Dateigruppen ohne gemeinsame Dateien ausweist (oder isolierte Git Worktrees genutzt werden).
-   - Der `developer` muss relevante Build-, Lint- und Test-Checks ausführen und das Ergebnis mitliefern.
+3. Delegate implementation to the `developer` subagent.
+   - **Parallel implementation** is only permitted when the plan specifies disjoint file groups with zero overlap (or isolated Git worktrees are used).
+   - The `developer` must execute relevant build, lint, and test checks and include the results.
 
-## Phase 3: Unabhängiges Review (Pflicht-Gate)
+## Phase 3: Independent Review (Mandatory Gate)
 
-4. Delegiere den erzeugten Diff + die Akzeptanzkriterien aus dem Plan an den `reviewer`-Subagenten (frischer Kontext, Read-Only).
-5. Der `reviewer` **MUSS** seine Antwort mit exakt einem der folgenden Status in der ersten Zeile beginnen:
-   - `VERDICT: APPROVE` -> Weiter zu Phase 4.
-   - `VERDICT: REVISE_CODE` -> Enthält konkrete Datei/Zeile + Fix-Anforderung. Orchestrator ruft `developer` erneut mit den blockierenden Befunden auf (Iterationszähler +1).
-   - `VERDICT: REPLAN_ARCHITECTURE` -> Der Plan selbst hat einen Designfehler oder bricht Invarianten. Orchestrator ruft `planner` erneut mit dem Review-Befund auf (Eskalationszähler +1), danach zurück zu Phase 2.
-   - **Optionale Hinweise (Non-Blocking)** lösen **niemals** eine neue Iteration aus; relevante Punkte werden in Phase 4 (Schritt 7) an den Nutzer weitergereicht.
+4. Delegate the generated diff + acceptance criteria from the plan to the `reviewer` subagent (fresh context, Read-Only).
+5. The `reviewer` **MUST** start its response on line 1 with exact one of the following statuses:
+   - `VERDICT: APPROVE` -> Proceed to Phase 4.
+   - `VERDICT: REVISE_CODE` -> Includes concrete file/line + fix requirement. Orchestrator invokes `developer` again with the blocking findings (iteration counter +1).
+   - `VERDICT: REPLAN_ARCHITECTURE` -> The plan itself has a design flaw or breaks invariants. Orchestrator invokes `planner` again with the review finding (escalation counter +1), then returns to Phase 2.
+   - **Optional notes (Non-Blocking)** **never** trigger a new iteration; relevant points are passed to the user in Phase 4 (Step 7).
 
-## Phase 4: Abschluss
+## Phase 4: Completion
 
-6. Prüfe, ob eine neue, dauerhaft relevante Projekterkenntnis oder Architekturentscheidung entstanden ist. Falls ja, dokumentiere sie bei Bedarf in `.ai/memory/decisions/` und ergänze 1–3 Stichpunkte bzw. den Link in `.ai/memory/MEMORY.md`.
-7. Liefere dem Nutzer eine strukturierte Abschlussmeldung mit den geänderten Dateien, den ausgeführten Checks/Testergebnissen sowie ggf. relevanten optionalen Hinweisen aus dem Review oder offenen Punkten.
+6. Check whether a new, lasting project insight or architectural decision emerged. If so, document it in `.ai/memory/decisions/` when appropriate and add 1–3 bullet points or a link in `.ai/memory/MEMORY.md`.
+7. Deliver a structured closing summary to the user including changed files, executed checks/test results, and any relevant optional review notes or open items.

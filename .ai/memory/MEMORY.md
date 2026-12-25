@@ -1,11 +1,11 @@
-# Project Memory (Kurzfakten, kein Changelog)
+# Project Memory (Concise Facts, Not a Changelog)
 
 ## Build & Test
 
-- Tests niemals mit `--watch` ausführen (blockiert Agent-Terminals).
-- Nach Änderungen an `openapi.yaml` muss `npm run generate` laufen.
+- Never run tests with `--watch` (blocks agent terminals).
+- After changes to `openapi.yaml`, `npm run generate` must be run.
 
-## Bekannte Stolperfallen
+## Known Pitfalls
 
-- `src/legacy/parser.ts` darf nicht umformatiert werden (Golden-Master-Tests brechen).
-- Details zu Architekturentscheidungen: siehe `.ai/memory/decisions/`.
+- Do not reformat `src/legacy/parser.ts` (golden-master tests will break).
+- For architectural decision details, see `.ai/memory/decisions/`.

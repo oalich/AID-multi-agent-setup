@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// .ai/hooks/doctor.mjs — Preflight-Check für das Multi-Tool AI Agent Setup
+// .ai/hooks/doctor.mjs — Preflight check for the Multi-Tool AI Agent Setup
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -33,7 +33,7 @@ export function runDoctor() {
   const results = [];
   const add = (name, ok, detail) => results.push({ name, ok, detail });
 
-  // 1. Node.js-Version (>= 18)
+  // 1. Node.js version (>= 18)
   const nodeVersion = process.versions.node;
   const major = Number.parseInt(nodeVersion.split(".")[0], 10);
   add(
@@ -42,7 +42,7 @@ export function runDoctor() {
     `v${nodeVersion}`,
   );
 
-  // 2. Git & Git-Repository
+  // 2. Git & Git repository
   let isGitRepo = false;
   try {
     const gitVer = execFileSync("git", ["--version"], {
@@ -61,10 +61,10 @@ export function runDoctor() {
     add("Git & Repository", false, err.message.split(/\r?\n/)[0]);
   }
 
-  // 3. .gitignore enthält .ai/.state/
+  // 3. .gitignore includes .ai/.state/
   const gitignorePath = path.join(REPO_ROOT, ".gitignore");
   if (!existsSync(gitignorePath)) {
-    add(".gitignore (.ai/.state/)", false, ".gitignore fehlt im Repo-Root.");
+    add(".gitignore (.ai/.state/)", false, ".gitignore is missing in repo root.");
   } else {
     const gitignore = readFileSync(gitignorePath, "utf8");
     const hasStateIgnore = /^\s*\.ai\/\.state\/?\s*$/m.test(gitignore);
@@ -72,24 +72,24 @@ export function runDoctor() {
       ".gitignore (.ai/.state/)",
       hasStateIgnore,
       hasStateIgnore
-        ? ".ai/.state/ ist ignoriert."
-        : "Eintrag '.ai/.state/' fehlt in .gitignore.",
+        ? ".ai/.state/ is ignored."
+        : "Entry '.ai/.state/' is missing in .gitignore.",
     );
   }
 
-  // 4. Kern-Dateien vorhanden
+  // 4. Core files present
   const missingCore = REQUIRED_FILES.filter(
     (rel) => !existsSync(path.join(REPO_ROOT, rel)),
   );
   add(
-    "Kern-Dateien (AGENTS.md & .ai/)",
+    "Core Files (AGENTS.md & .ai/)",
     missingCore.length === 0,
     missingCore.length === 0
-      ? `${REQUIRED_FILES.length}/${REQUIRED_FILES.length} vorhanden.`
-      : `Fehlend: ${missingCore.join(", ")}`,
+      ? `${REQUIRED_FILES.length}/${REQUIRED_FILES.length} present.`
+      : `Missing: ${missingCore.join(", ")}`,
   );
 
-  // 5. Hook-Skripte Syntax-Check (node --check)
+  // 5. Hook scripts syntax check (node --check)
   const hooksDir = path.join(REPO_ROOT, ".ai", "hooks");
   const hookScripts = existsSync(hooksDir)
     ? readdirSync(hooksDir)
@@ -106,14 +106,16 @@ export function runDoctor() {
     }
   }
   add(
-    "Hook-Skripte (.ai/hooks/*.mjs)",
+    "Hook Scripts (.ai/hooks/*.mjs)",
     hookScripts.length > 0 && brokenScripts.length === 0,
-    brokenScripts.length === 0
-      ? `${hookScripts.length} Skripte syntaktisch OK.`
-      : `Syntaxfehler in: ${brokenScripts.join(", ")}`,
+    hookScripts.length === 0
+      ? "No .mjs hook scripts found."
+      : brokenScripts.length === 0
+        ? `${hookScripts.length} scripts syntactically valid.`
+        : `Syntax errors in: ${brokenScripts.join(", ")}`,
   );
 
-  // 6. Adapter-JSON-Konfigurationen valide
+  // 6. Adapter JSON configurations valid
   const invalidJson = [];
   let checkedJson = 0;
   for (const rel of JSON_CONFIG_FILES) {
@@ -127,27 +129,29 @@ export function runDoctor() {
     }
   }
   add(
-    "Adapter-JSON-Konfigurationen",
+    "Adapter JSON Configurations",
     checkedJson > 0 && invalidJson.length === 0,
-    invalidJson.length === 0
-      ? `${checkedJson} JSON-Dateien valide.`
-      : `Ungültiges JSON: ${invalidJson.join(", ")}`,
+    checkedJson === 0
+      ? "No adapter JSON configurations found."
+      : invalidJson.length === 0
+        ? `${checkedJson} JSON files valid.`
+        : `Invalid JSON: ${invalidJson.join(", ")}`,
   );
 
-  // 7. Keine ungeschützten .env-Dateien im Git-Status
+  // 7. No unprotected .env files in Git status
   if (isGitRepo) {
     try {
       const diff = computeDiffState();
       const leaked = diff.sensitiveEnvFiles ?? [];
       add(
-        "Secret-Leak-Check (.env)",
+        "Secret Leak Check (.env)",
         leaked.length === 0,
         leaked.length === 0
-          ? "Keine ungeschützten .env-Dateien im Git-Status."
-          : `Ungeschützt gefunden: ${leaked.join(", ")}`,
+          ? "No unprotected .env files in Git status."
+          : `Unprotected files found: ${leaked.join(", ")}`,
       );
     } catch (err) {
-      add("Secret-Leak-Check (.env)", false, err.message.split(/\r?\n/)[0]);
+      add("Secret Leak Check (.env)", false, err.message.split(/\r?\n/)[0]);
     }
   }
 

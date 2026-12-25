@@ -30,7 +30,7 @@ export const RepoHooksPlugin = async ({
 
       if (!result.allow) {
         throw new Error(
-          result.reason || "Tool-Aufruf durch pre-tool-guard blockiert.",
+          result.reason || "Tool call blocked by pre-tool-guard.",
         );
       }
     },
@@ -53,7 +53,7 @@ export const RepoHooksPlugin = async ({
         }
       }
 
-      // Reviewer-Verdict aus Subagent-Aufruf ("task") automatisch erfassen
+      // Automatically capture reviewer verdict from subagent ("task") calls
       if (input.tool === "task") {
         const text = typeof output?.output === "string" ? output.output : "";
         const verdict = parseVerdictFromText(text);
@@ -63,7 +63,7 @@ export const RepoHooksPlugin = async ({
       }
     },
 
-    // Abschluss-Gate beim Idle-Übergang der Haupt-Session
+    // Completion gate when the root session transitions to idle
     event: async ({
       event,
     }: {
@@ -75,7 +75,7 @@ export const RepoHooksPlugin = async ({
         event.properties?.sessionID ?? event.properties?.sessionId;
       if (!sessionId) return;
 
-      // Subagent-/Child-Sessions überspringen
+      // Skip subagent/child sessions
       const session = await client.session
         .get({ path: { id: sessionId } })
         .catch(() => null);

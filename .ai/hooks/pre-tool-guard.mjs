@@ -20,8 +20,8 @@ const BLOCKED_COMMAND_PATTERNS = [
   /\bDROP\s+(TABLE|DATABASE)\b/i,
 ];
 
-// Blockiert .env und .env.* (z. B. .env.local, .env.production),
-// erlaubt aber .env.example, .env.sample und .env.template.
+// Blocks .env and .env.* (e.g., .env.local, .env.production),
+// while allowing .env.example, .env.sample, and .env.template.
 const ENV_FILE_PATTERN =
   /(^|[\\/ "'])\.env(\.(?!example\b|sample\b|template\b)[\w.-]+)?($|[\s"':,}\]])/i;
 
@@ -29,7 +29,7 @@ export function evaluateToolCall({ toolName = "", command = "", filePath = "" })
   const normalizedPath = String(filePath || "").replace(/\\/g, "/");
   const cmd = String(command || "");
 
-  // 1. Schutz gegen .env-Zugriffe (Dateipfad und Shell-Befehle)
+  // 1. Protect against .env access (file paths and shell commands)
   if (
     (normalizedPath && ENV_FILE_PATTERN.test(normalizedPath)) ||
     (cmd && ENV_FILE_PATTERN.test(cmd))
@@ -37,27 +37,27 @@ export function evaluateToolCall({ toolName = "", command = "", filePath = "" })
     const target = filePath || cmd;
     return {
       allow: false,
-      reason: `Zugriff auf .env-Datei durch pre-tool-guard blockiert ("${target}" in Tool "${toolName || "unbekannt"}").`,
+      reason: `Access to .env file blocked by pre-tool-guard ("${target}" in tool "${toolName || "unknown"}").`,
     };
   }
 
-  // 2. Schutz gegen destruktive Shell-Befehle
+  // 2. Protect against destructive shell commands
   for (const rx of BLOCKED_COMMAND_PATTERNS) {
     if (rx.test(cmd)) {
       return {
         allow: false,
-        reason: `Gefährlicher Befehl blockiert (${rx}) in Tool "${toolName || "shell"}".`,
+        reason: `Dangerous command blocked (${rx}) in tool "${toolName || "shell"}".`,
       };
     }
   }
 
-  // 3. Hard-Gate an der Git-Grenze: kein Commit ohne grüne Tests + Review-Approve (und niemals mit .env im Git-Status)
+  // 3. Hard gate at the Git boundary: no commit without green tests + review APPROVE (and never with .env in Git status)
   if (/\bgit\s+commit\b/i.test(cmd)) {
     const gate = evaluateStopGate({ strictSecrets: true });
     if (!gate.allow) {
       return {
         allow: false,
-        reason: `git commit blockiert: ${gate.reason}`,
+        reason: `git commit blocked: ${gate.reason}`,
       };
     }
   }
@@ -82,7 +82,7 @@ function extractToolFields(payload = {}) {
     payload.arguments ??
     {};
 
-  // Einige CLI-Hooks liefern toolArgs als serialisierten JSON-String
+  // Some CLI hooks pass toolArgs as a serialized JSON string
   if (typeof rawArgs === "string") {
     try {
       rawArgs = JSON.parse(rawArgs);
@@ -110,7 +110,7 @@ function extractToolFields(payload = {}) {
   return { toolName: String(toolName), command, filePath };
 }
 
-// --- CLI-Einstiegspunkt für Antigravity & GitHub Copilot ---
+// --- CLI entry point for Antigravity & GitHub Copilot ---
 const isMain =
   process.argv[1] &&
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
@@ -125,7 +125,7 @@ if (isMain) {
     rawInput = "";
   }
 
-  // Probe-Modus zum Prüfen der realen stdin-Struktur deiner Tool-Versionen
+  // Probe mode to inspect the real stdin structure of your tool versions
   if (process.env.GATE_PROBE === "1") {
     mkdirSync(path.join(REPO_ROOT, ".ai", ".state"), { recursive: true });
     appendFileSync(

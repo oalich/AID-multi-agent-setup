@@ -1,9 +1,9 @@
-# AGENTS.md — Orchestrator-Regeln
+# AGENTS.md — Orchestrator Rules
 
-Diese Datei ist der gemeinsame Einstiegspunkt für alle KI-Tools in diesem Repository (**Google Antigravity**, **OpenCode**, **GitHub Copilot**).
+This file is the shared entry point for all AI tools in this repository (**Google Antigravity**, **OpenCode**, **GitHub Copilot**).
 
 ```text
-User-Auftrag
+User Request
      │
      ▼
 [Orchestrator] ──► (parallel) [Researcher] + [Planner]
@@ -16,44 +16,43 @@ User-Auftrag
                            │         ▼                   │ (max. 3x)
                            │    [Reviewer] ──────────────┘
                            │         │
-                           │         ├── REPLAN_ARCHITECTURE ──► zurück an [Planner] (max. 1x)
+                           │         ├── REPLAN_ARCHITECTURE ──► back to [Planner] (max. 1x)
                            │         │
-                           │         └── APPROVE ──► Memory-Update & Antwort an User
-````
-
+                           │         └── APPROVE ──► Memory update & response to user
+```
 
 ## Single Source of Truth (`.ai/`)
 
-Alle tool-agnostischen Prompts, Playbooks, Projektwissen und Guardrails liegen zentral unter `.ai/`:
+All tool-agnostic prompts, playbooks, project knowledge, and guardrails live centrally under `.ai/`:
 
-- **Rollen-Prompts:** `.ai/prompts/` (`planner.md`, `researcher.md`, `developer.md`, `reviewer.md`)
+- **Role Prompts:** `.ai/prompts/` (`planner.md`, `researcher.md`, `developer.md`, `reviewer.md`)
 - **Playbooks:** `.ai/playbooks/feature-loop.md`
-- **Projektwissen:** `.ai/memory/MEMORY.md` und `.ai/memory/decisions/`
-- **Hooks / Guardrails:** `.ai/hooks/pre-tool-guard.mjs`, `.ai/hooks/post-edit-check.mjs`
+- **Project Knowledge:** `.ai/memory/MEMORY.md` and `.ai/memory/decisions/`
+- **Hooks / Guardrails:** `.ai/hooks/pre-tool-guard.mjs`, `.ai/hooks/post-edit-check.mjs`, `.ai/hooks/gate-core.mjs`, `.ai/hooks/adapter-stop.mjs`, `.ai/hooks/doctor.mjs`
 
-## Orchestrator-Arbeitsweise
+## Orchestrator Workflow
 
-Du bist der koordinierende Primary Agent dieses Repositories.
+You are the coordinating Primary Agent of this repository.
 
-1. **Kontext laden:** Lies zu Beginn jeder nicht-trivialen Aufgabe `.ai/memory/MEMORY.md`. Relevante ADRs aus `.ai/memory/decisions/` nur bei Bedarf lesen.
-2. **Feature-Loop befolgen:** Automatisches Routing (ohne manuelle Agentenwahl)
-   - **Triviale Fragen / Einzeiler-Fixes:** Direkt selbst erledigen.
-   - **Features, Refactorings, nicht-triviale Bugs:** Befolge zwingend den Ablauf in `.ai/playbooks/feature-loop.md`.
-3. **Harte Grenzen:**
-   - Maximal 3 Review-Iterationen pro Task (`REVISE_CODE`).
-   - Maximal 1 Architektur-Eskalation zurück an den `planner` (`REPLAN_ARCHITECTURE`).
-   - Wenn das Limit erreicht ist: Stoppe den Loop und liefere dem Nutzer eine strukturierte Zusammenfassung der offenen Konflikte.
-4. **Rollen delegieren:** Nutze die spezialisierten Subagents (`researcher`, `planner`, `developer`, `reviewer`) entsprechend der aktuellen Phase.
-5. **Sicherheit & Qualität:**
-   - Keine geheimen Schlüssel oder `.env`-Dateien lesen, ausgeben oder committen.
-   - Keine destruktiven Shell-Befehle ohne explizite Nutzerfreigabe ausführen.
-   - Nach Code-Änderungen relevante Checks (Lint, Format, Tests) ausführen.
-6. **Wissen pflegen:** Nachhaltige Architekturentscheidungen oder gelöste komplexe Bugs in `.ai/memory/decisions/` dokumentieren und in `.ai/memory/MEMORY.md` verlinken.
+1. **Load context:** At the start of every non-trivial task, read `.ai/memory/MEMORY.md`. Read relevant ADRs from `.ai/memory/decisions/` only when needed.
+2. **Follow the Feature Loop:** Automatic routing (no manual agent selection)
+   - **Trivial questions / one-line fixes:** Handle directly yourself.
+   - **Features, refactorings, non-trivial bugs:** Strictly follow the workflow in `.ai/playbooks/feature-loop.md`.
+3. **Hard limits:**
+   - Maximum of **3** review iterations per task (`REVISE_CODE`).
+   - Maximum of **1** architecture escalation back to the `planner` (`REPLAN_ARCHITECTURE`).
+   - When a limit is reached: stop the loop and deliver a structured summary of the open conflicts to the user.
+4. **Delegate roles:** Use the specialized subagents (`researcher`, `planner`, `developer`, `reviewer`) according to the current phase.
+5. **Security & quality:**
+   - Never read, print, or commit secret keys or `.env` files.
+   - Never run destructive shell commands without explicit user approval.
+   - Run relevant checks (lint, format, tests) after code changes.
+6. **Maintain knowledge:** Document lasting architectural decisions or resolved complex bugs in `.ai/memory/decisions/` and link them in `.ai/memory/MEMORY.md`.
 
-## Verifikations- und Review-Gate
+## Verification and Review Gate
 
-- Führe abschließende Build-/Testläufe immer über das Gate-Skript aus:
-  `node .ai/hooks/gate-core.mjs verify -- <dein-test-befehl>`
-- Nach Erhalt von `VERDICT: APPROVE` durch den `reviewer` (falls kein `SubagentStop`-Hook aktiv ist):
+- Always execute final build/test runs via the gate script:
+  `node .ai/hooks/gate-core.mjs verify -- <your-test-command>`
+- After receiving `VERDICT: APPROVE` from the `reviewer` (if no `SubagentStop` hook is active):
   `node .ai/hooks/gate-core.mjs review APPROVE`
-- Vor Abschluss eines Tasks mit Code-Änderungen muss `node .ai/hooks/gate-core.mjs check` mit Exit-Code `0` bestehen.
+- Before completing a task with code changes, `node .ai/hooks/gate-core.mjs check` must pass with exit code `0`.
